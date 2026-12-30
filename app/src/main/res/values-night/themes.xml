@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.EnvScan" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#1E1D1B</item>
+        <item name="android:navigationBarColor">#1E1D1B</item>
+        <item name="android:windowBackground">#1E1D1B</item>
+    </style>
+</resources>

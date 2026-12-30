@@ -1,37 +1,25 @@
-# EnvScan visual design (RootBeer style)
+# EnvScan UI & Localization Design
 
-## Reference
+## Visual Language (Warm Paper Light · Warm Charcoal Dark)
 
-RootBeer's result screen: one verdict on top, a list of pass/fail checks below it, each with a
-green tick or a red cross, and tapping an item explains what it looks at and why it matched.
-EnvScan keeps that information structure but splits the results into "risks" and "other
-checks", with risks always first.
+EnvScan uses an editorial, typography-led visual language inspired by warm paper documents rather than cold SaaS dashboards:
 
-## Four-line brief
+- **Light Palette (Warm Stone Paper)**:
+  - Page canvas `#F6F4EE` · Card sheet `#FCFBF7` · Recessed well `#EEEBE2` · Hairline `#E3DFD3`
+  - Primary ink `#191816` · Body `#4F4C45` · Muted `#847F74` · Terracotta signal `#C45A38`
+- **Dark Palette (Warm Charcoal — never pure `#000` or slate-blue)**:
+  - Page canvas `#1E1D1B` · Elevated sheet `#262624` · Interactive well `#31302D` · Code well `#191817` · Hairline `#3B3A36`
+  - Primary parchment ink `#FAF9F5` · Body `#C7C4BA` · Muted `#96938A` · Terracotta signal `#D97757`
+  - Elevation in dark mode is achieved through warmer lighter surfaces and `0.8dp` hairlines rather than heavy drop shadows.
+- **Typography**:
+  - `Serif` carries headlines, verdict statements, and primary metrics;
+  - `Sans` handles dense check titles, filter chips, and interactive controls;
+  - `Monospace` renders probe IDs, timings, and raw telemetry evidence.
 
-- Theme: a health check for a device. The first thing you see is **abnormal + how many items
-  need attention + a red cross**.
-- Layout: verdict card (status icon + headline + ratio bar + counters) → action → risk list →
-  other checks.
-- Colour: `#F5F7FA` canvas / `#FFFFFF` list / `#111827` text / `#6B7280` secondary / `#DC2626`
-  risk / `#D97706` warning / `#16A34A` pass.
-- Explicitly avoided: dark neon, full-screen monospace stacks, coloured dots, uniform card grids.
+## Localization & Appearance Defaults
 
-## Rules
-
-- Risk first: FAIL + WARN form the first group with FAIL on top; PASS / NA form the second.
-- One line says one thing: status icon + title + a single line on how it is checked; details
-  stay out of the list.
-- Tapping any item opens a dialog with three fixed sections: **how it is checked / why / raw
-  evidence**.
-- The "how" text comes from `CheckGuide`: key items describe exactly what is read, the rest use
-  a per-group description; the "why" combines this run's status with the first evidence line.
-- Icon semantics are fixed: red cross = risk, amber exclamation = warning, green tick = pass,
-  grey question mark = undecidable.
-- Animation is limited to the progress bar while scanning; no per-row entrance animation.
-
-## Screens
-
-1. **Empty**: shield icon + a large `108` + one sentence + start scan.
-2. **Report**: verdict card → scan again / 108 items → "Risks" list → "Other checks" list.
-3. **Detail**: status + title + group/id + how it is checked + why + raw evidence + copy.
+- **Language (`LangMode.SYSTEM` by default)**:
+  - Resolves dynamically against `LocalConfiguration.current` (`zh*` → Simplified Chinese, all other locales → English) and declares `android:localeConfig` (`en`, `zh-CN`) for Android 13+ per-app language settings.
+  - All **191** check titles, vendor attributions, detection methods, verdict rationales, live progress phases, and JSON/clipboard exports switch languages instantaneously without re-scanning.
+- **Appearance (`ThemeMode.SYSTEM` by default)**:
+  - Follows `isSystemInDarkTheme()` + `values-night/themes.xml` on cold start, with live `WindowInsetsController` status/navigation bar synchronization and an in-app override menu (`Follow system` / `Light` / `Dark`).

@@ -9,6 +9,15 @@ object NativeBridge {
     external fun nativeScan(): ByteArray
 
     @JvmStatic
+    external fun nativeProbeCount(): Int
+
+    @JvmStatic
+    external fun nativeProbeMeta(index: Int): String
+
+    @JvmStatic
+    external fun nativeRunProbe(index: Int): ByteArray
+
+    @JvmStatic
     external fun nativeTracerPid(): Int
 
     @JvmStatic

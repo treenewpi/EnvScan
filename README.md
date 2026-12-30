@@ -1,105 +1,56 @@
 # EnvScan
 
-Android environment inspection app. It runs 108 checks in one pass, lists the results
-risk-first, and every item opens into how it is checked, why it matched and the raw evidence.
+Android device integrity & anti-fraud environment inspection app (**191 atomic checks**, single pure-C11 native module `libenvscan.so`, 100% offline with zero network permissions).
 
-| Overview | Detail |
+- **Multi-language (`Follow System` by default)**: English (`en`) & Simplified Chinese (`zh-CN`), with instant live switching across all 191 check titles, detection methods, verdict rationales, and exported reports.
+- **Warm Paper Light & Warm Charcoal Dark Mode (`Follow System` by default)**: Editorial serif + sans typography with warm stone-paper light (`#F6F4EE` / `#FCFBF7`) and warm charcoal dark (`#1E1D1B` / `#262624`) themes.
+
+| Warm Paper (Light · 中文) | Warm Charcoal (Dark · English) |
 | --- | --- |
-| ![overview](docs/screenshot.png) | ![detail](docs/detail.png) |
+| ![light overview](docs/screenshot.png) | ![dark english overview](docs/screenshot-dark.png) |
 
-![other checks](docs/passing.png)
+## Architecture: 191 Checks · Pure C11 · Single `libenvscan.so` · 1 Check per `.c` File
 
-## What it checks
+All native probes compile into **one unified shared library `libenvscan.so`** (`-std=c11`, zero `.cpp` files, zero `c++_static` STL dependency, 16 KB page-size aligned). Every native probe under `app/src/main/cpp/checks/` strictly follows **1 check = 1 C function = 1 `.c` file** (**156** atomic `.c` files):
 
-| Group | Coverage |
-| --- | --- |
-| Root | su / Magisk / KernelSU / APatch traces, module directories, Magic Mount, mounts and partitions, hidden uid |
-| Injection | Zygisk, Xposed/LSPosed, Riru, Frida, inline hooks, ART method replacement, injection services, RVX |
-| Hiding | TracerPid, maps/map_files hiding, main-vs-`:iso` differences, Zygisk exclusion list, Shamiko |
-| Integrity | libc/linker/libart executable segments vs files, anonymous executable pages, SELinux, init.rc, APEX, seccomp |
-| Identity | fingerprint, vbmeta, verified boot, unlock state, test-keys, property serial, Key Attestation |
-| Debug | adb, developer options, notification listeners, debuggable flags, tombstones |
-| Network / TEE / Emulator | VPN, network trust anchors, local Play Integrity judgement, qemu traces |
+1. **Core Pure-C11 Probe Suite (`checks/core_01..06/*.c`, 82 single-file `.c` probes)** — synthesized from Hunter, Momo, and Mean Minotaur (Native Test):
+   - `core_01_root_and_mount/` (16): `su`, Magisk files/modules/sockets, KernelSU/APatch, Shamiko syscall latency side-channel, Magic Mount borrowed `st_dev`, mount namespace drift, KSU `prctl` side-channel, hide modules;
+   - `core_02_hook_and_inject/` (14): Zygisk, Xposed/LSPlant, Riru, LSPosed, Frida, inline hook trampolines, linker `solist` unlinking, `system_server` hooks, TrickyStore;
+   - `core_03_memory_and_crc/` (14): main / `:iso` / `:twin` ELF `.text` CRC & 3-process locality cross-check, `maps` vs `map_files` diff, non-whitelisted executable VMAs, embedded `\x7fELF` headers, `mmap` visibility;
+   - `core_04_hide_and_isolation/` (13): `TracerPid` parity, ARM64 hardware breakpoint registers, PID namespace `NSpid`, `Seccomp`, SELinux `:iso` domain & policy oracle, hidden UIDs, 15-dimension main-vs-`:iso` environment diff;
+   - `core_05_identity_and_boot/` (17): VBMeta, Verified Boot, `test-keys`, kernel runtime & VMA invariants, `resetprop` vs disk `build.prop`, Bionic `prop_area` trie holes & serials, 3-way boot clock parity;
+   - `core_06_emulator_and_net/` (8):
+     - **`probe_vulkan_gpu.c` (`vulkan_gpu`)**: Directly loads `libvulkan.so` to read `deviceUUID`, `driverUUID`, `pipelineCacheUUID`, `deviceLUID`, and `VK_EXT_pci_bus_info` BDF; detects `CPU(4)` software rendering, `SwiftShaderUUID`, datacenter PCIe/Mesa GPUs, and forged Adreno/Mali RFC-4122 UUIDv4/v5 shims;
+     - **`probe_cpu_midr.c` (`cpu_midr`)**: 4-way cross-verification across main `mrs midr_el1`, 64-core pinned `mrs`, `:iso` isolated process (`uid 99xxx`), `sysfs` `midr_el1`, and `/proc/cpuinfo`; tags datacenter server CPUs (`ARM Neoverse N1/V1/N2/E1/V2/V3/N3`, `HiSilicon Kunpeng`, `Ampere Altra/One`, `Phytium`, `ThunderX`, `A64FX`, `Apple HVF`, `QEMU`), missing `sysfs`, and hidden host cores;
+     - `probe_qemu.c` (ARM64 Harvard SMC cache coherency & PMU counters), `probe_unidbg.c`, `probe_vpn.c`, and TEE Key Attestation checks (`probe_attestation.c`, `probe_aosp_key.c`, `probe_keybox.c`).
+2. **Packer Anti-Fraud C11 Suite (`checks/risk_01..06/*.c`, 74 single-file `.c` checks)** — deobfuscated and reconstructed from Bangcle, Ijiami, and Naga security SDKs (direct `svc #0` `faccessat` vs libc `access`, offscreen 1x1 EGL/GLES Pbuffer virtual GPU probe, NDK `ASensorManager` physical sensor audit, baseband RIL, `/proc/1` & root `/` OverlayFS container detection, signal handler hijack, etc.).
+3. **Unified JNI Bridge & Multi-Process Framework Layer (`7` C JNI + `28` Java/IPC checks)**:
+   - `jni/envscan_jni.c` + `jni/risk_jni_bridge.c`: single `JNI_OnLoad` registering both `fk.envscan.NativeBridge` and `com.icode.risk.RiskDetector` (7 C-level JNI reflection checks);
+   - Parallel `:iso` (`isolatedProcess`), `:twin`, and `ZygoteProbeService` (`useAppZygote`) Binder IPC inspection + 27 Android framework / TEE / PackageManager 3-way checks.
 
-Each item ends up in one of four states:
+## Build & Install
 
-- **FAIL** a risk was detected
-- **WARN** suspicious, but it does not change the overall verdict
-- **PASS** nothing detected
-- **NA** the device or the sandbox did not expose enough data to decide (never faked as PASS)
-
-The overall verdict only turns abnormal when at least one item fails.
-
-## Layout
-
-```
-app/src/main/
-├── cpp/
-│   ├── envscan.cpp          thin JNI adapter
-│   └── probes/              detection library (plain C++, no Android deps)
-├── java/fk/envscan/
-│   ├── MainActivity.kt      Compose UI (verdict card, risk list, detail dialog)
-│   ├── ScanEngine.kt        scan orchestration, report export
-│   ├── ExtraChecks.kt       product-level checks (crypto/ART/init.rc/zygote/tombstone…)
-│   ├── CheckGuide.kt        per-item "how / why" text, loaded from resources
-│   └── IsolateService.kt    `:iso`, `:twin` and app-zygote helper processes
-├── aidl/                    Binder interface for the `:iso` services
-└── res/values/strings.xml   all user-facing text
-```
-
-A few notes on the design:
-
-- detection techniques live in `cpp/probes/`; `all_techniques()` returns the full list and the
-  app only orchestrates and renders it;
-- `:iso` runs as `isolatedProcess`, which gives `selinux_iso` an `isolated_app` domain to compare;
-- `ZygoteProbeService` uses `useAppZygote`, so the system forks this app's own app zygote and the
-  main process can inspect its address space through the child to spot zygote injection;
-- `:iso` and `:twin` each run the executable-segment check, and the main process compares all
-  three results (`crc_locality`).
-
-All user-facing strings live in `res/values/strings.xml`, so the UI follows the system language;
-add `res/values-<lang>/strings.xml` to ship another locale.
-
-## Build
-
-Requires JDK 17, Android SDK (compileSdk 35) and NDK 27.
+Requires JDK 17+, Android SDK (`compileSdk 35`), and NDK 27+.
 
 ```bash
 ./gradlew :app:assembleDebug     # debug build
-./gradlew :app:assembleRelease   # release build (signing is configured)
+./gradlew :app:assembleRelease   # signed release build (keystore/envscan-release.jks)
 ```
 
-Artifacts:
-
-- `app/build/outputs/apk/debug/app-debug.apk`
-- `app/build/outputs/apk/release/app-release.apk`
-
-A prebuilt release is checked in at `dist/envscan-1.0.0.apk` (`fk.envscan`, versionName 1.0.0,
-arm64-v8a only). Release signing uses `keystore/envscan-release.jks` (alias `envscan`,
-password `envscan123`) so the build is reproducible.
+Prebuilt signed release APK: `dist/envscan-1.1.0.apk` (`fk.envscan`, `versionName 1.1.0`, `arm64-v8a`).
 
 ```bash
-adb install -r dist/envscan-1.0.0.apk
+adb install -r dist/envscan-1.1.0.apk
 ```
 
-## Report
+## CLI Automation & Report Export
 
-Every scan writes a JSON report to `/sdcard/Android/data/fk.envscan/files/envscan-report.json`:
+```bash
+# Auto-run scan (follows system language & dark mode by default)
+adb shell am start -n fk.envscan/.MainActivity --ez autorun true
 
-```json
-{
-  "package": "fk.envscan",
-  "verdict": "abnormal",
-  "fail": 9, "warn": 0, "pass": 98,
-  "items": [
-    {"id": "elf_crc", "group": "Integrity", "title": "Main Crc Check Error",
-     "status": "FAIL", "detail": "checked=3 issues=1 ...", "source": "native"}
-  ]
-}
+# Optional overrides: --es lang system|zh|en  --es theme system|light|dark
+adb shell am start -n fk.envscan/.MainActivity --ez autorun true --es lang en --es theme dark
+
+adb pull /sdcard/Android/data/fk.envscan/files/envscan-report.json
 ```
-
-## Notes
-
-Results only reflect what the process can see at scan time. Visibility of `/proc`, SELinux and
-APEX differs a lot between ROMs and Android versions; when the data is not available the item is
-marked NA instead of being guessed.
