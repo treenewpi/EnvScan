@@ -2,7 +2,7 @@ package fk.envscan
 
 enum class Status { PASS, FAIL, WARN, NA }
 
-const val DEFAULT_TOTAL_CHECKS = 191
+const val DEFAULT_TOTAL_CHECKS = 192
 
 data class ScanItem(
     val id: String,
@@ -49,7 +49,7 @@ data class ScanReport(
 
     val verdict: String
         get() = when {
-            items.any { it.id.startsWith("integ.libc") && it.status == Status.FAIL } ||
+            items.any { (it.id.startsWith("integ.libc") || it.id == "elf_stat_size") && it.status == Status.FAIL } ||
                 items.any {
                     (it.id.contains("maps") || it.id.contains("inline_hook") || it.id.contains("crc")) &&
                         it.status == Status.FAIL &&

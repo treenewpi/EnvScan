@@ -93,6 +93,12 @@ static int elf_crc_fetch_xsegs(const char *path, ElfCrcXSeg *out, int max_segs, 
         cp_set_str(err, err_cap, "fetch_checksum_of_library invalid elf header");
         return 0;
     }
+    {
+        off_t real_end = lseek(fd, 0, SEEK_END);
+        if (real_end > st.st_size && real_end <= (off_t)(128 * 1024 * 1024)) {
+            st.st_size = real_end;
+        }
+    }
 
     sz = (size_t)st.st_size;
     mm = mmap(NULL, sz, PROT_READ, MAP_PRIVATE, fd, 0);

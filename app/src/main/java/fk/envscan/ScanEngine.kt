@@ -88,7 +88,7 @@ object ScanEngine {
             "umount_detach", "dex2oat_mount", "dual_user", "procfs_fd",
         )) put(id, "Hide")
         for (id in listOf(
-            "selinux", "selinux_iso", "selinux_oracle", "elf_crc", "iso_crc", "twin_crc",
+            "selinux", "selinux_iso", "selinux_oracle", "elf_crc", "elf_stat_size", "iso_crc", "twin_crc",
             "crc_locality", "maps_unread", "embedded_elf", "odex", "mmap_legality", "hwbp",
             "unidbg", "kernel_runtime", "boot_time", "apexd_boot", "ptrace_nspid", "seccomp",
             "avc_log", "mount_ns", "bind_mount", "gwp_asan", "unknown_exec", "iso_unknown_exec",
@@ -150,7 +150,7 @@ object ScanEngine {
         onProgress: (ScanProgress) -> Unit,
     ): ScanReport {
         val startMs = android.os.SystemClock.elapsedRealtime()
-        val nativeProbeTotal = runCatching { NativeBridge.nativeProbeCount() }.getOrDefault(82)
+        val nativeProbeTotal = runCatching { NativeBridge.nativeProbeCount() }.getOrDefault(83)
         val riskTotal = RiskChecksSuite.TOTAL_COUNT
         val javaBaseTotal = 10 + 17 // 10 Java framework + 17 ExtraChecks
         val total = 1 + javaBaseTotal + nativeProbeTotal + riskTotal

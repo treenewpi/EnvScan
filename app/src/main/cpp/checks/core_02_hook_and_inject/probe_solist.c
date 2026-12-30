@@ -100,8 +100,17 @@ static uintptr_t elf_lookup(const char *path, uintptr_t load_base, const char *n
         return 0U;
     }
     memset(&st, 0, sizeof(st));
-    if (fstat(fd, &st) != 0 || st.st_size < (off_t)sizeof(Elf64_Ehdr) ||
-        st.st_size > (off_t)(32 * 1024 * 1024)) {
+    if (fstat(fd, &st) != 0 || st.st_size < (off_t)sizeof(Elf64_Ehdr)) {
+        close(fd);
+        return 0U;
+    }
+    {
+        off_t real_end = lseek(fd, 0, SEEK_END);
+        if (real_end > st.st_size) {
+            st.st_size = real_end;
+        }
+    }
+    if (st.st_size > (off_t)(64 * 1024 * 1024)) {
         close(fd);
         return 0U;
     }

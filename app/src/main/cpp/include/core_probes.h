@@ -25,7 +25,7 @@ extern "C" {
 #define CP_CLEAN  0
 #define CP_NA    (-1)
 
-#define CP_DETAIL_CAP 2048
+#define CP_DETAIL_CAP 4096
 
 typedef int (*core_probe_fn_t)(char *detail, size_t cap);
 
@@ -78,9 +78,10 @@ int probe_network_trust(char *detail, size_t cap);
 int probe_framework_rt(char *detail, size_t cap);
 
 /* =========================================================================
- * 03_memory_and_crc (14 checks — 1 check per .c file)
+ * 03_memory_and_crc (15 checks — 1 check per .c file)
  * ========================================================================= */
 int probe_elf_crc(char *detail, size_t cap);
+int probe_elf_stat_size(char *detail, size_t cap);
 int probe_iso_crc(char *detail, size_t cap);
 int probe_twin_crc(char *detail, size_t cap);
 int probe_crc_locality(char *detail, size_t cap);

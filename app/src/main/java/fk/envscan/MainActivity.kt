@@ -634,7 +634,7 @@ private fun IdleWelcomeConsole(
                 .padding(vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LedgerStat("156", s.statPureCProbes, Modifier.weight(1f))
+            LedgerStat("157", s.statPureCProbes, Modifier.weight(1f))
             Box(Modifier.width(0.8.dp).height(28.dp).background(pal.hairline))
             LedgerStat("7", s.statCJniChecks, Modifier.weight(1f))
             Box(Modifier.width(0.8.dp).height(28.dp).background(pal.hairline))
@@ -1429,16 +1429,29 @@ private fun EditorialCheckRow(item: ScanItem, onClick: () -> Unit) {
     val lang = LocalAppLang.current
     val locTitle = EnvI18n.itemTitle(item, lang)
     val locVendors = EnvI18n.itemVendors(item.vendors, lang)
+    val mismatchLines = remember(item.detail, item.status) {
+        if (item.status != Status.FAIL && item.status != Status.WARN) {
+            emptyList()
+        } else {
+            item.detail.lineSequence()
+                .map { it.trim() }
+                .filter { it.startsWith("[MISMATCH]") }
+                .toList()
+        }
+    }
 
     Row(
         Modifier.fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(start = 16.dp, end = 14.dp, top = 13.dp, bottom = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = if (mismatchLines.isEmpty()) Alignment.CenterVertically else Alignment.Top,
     ) {
         // Soft tinted circular status indicator
         Box(
-            Modifier.size(26.dp).background(statusBg(item.status, pal), CircleShape),
+            Modifier
+                .padding(top = if (mismatchLines.isEmpty()) 0.dp else 2.dp)
+                .size(26.dp)
+                .background(statusBg(item.status, pal), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -1457,7 +1470,7 @@ private fun EditorialCheckRow(item: ScanItem, onClick: () -> Unit) {
                 color = pal.ink,
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                maxLines = if (mismatchLines.isEmpty()) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
             val subText = buildString {
@@ -1475,6 +1488,27 @@ private fun EditorialCheckRow(item: ScanItem, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 3.dp),
             )
+            if (mismatchLines.isNotEmpty()) {
+                Column(
+                    Modifier
+                        .padding(top = 7.dp)
+                        .fillMaxWidth()
+                        .background(statusBg(item.status, pal), RoundedCornerShape(8.dp))
+                        .border(0.6.dp, statusFg(item.status, pal).copy(alpha = 0.28f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    mismatchLines.forEach { mLine ->
+                        Text(
+                            mLine,
+                            color = statusFg(item.status, pal),
+                            fontSize = 11.sp,
+                            lineHeight = 15.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                    }
+                }
+            }
         }
 
         Spacer(Modifier.width(8.dp))
@@ -1482,7 +1516,7 @@ private fun EditorialCheckRow(item: ScanItem, onClick: () -> Unit) {
             Icons.Rounded.ChevronRight,
             contentDescription = null,
             tint = pal.inkMuted.copy(alpha = 0.55f),
-            modifier = Modifier.size(17.dp),
+            modifier = Modifier.padding(top = if (mismatchLines.isEmpty()) 0.dp else 4.dp).size(17.dp),
         )
     }
 }
@@ -1578,9 +1612,37 @@ private fun DetailSheetDialog(item: ScanItem, onClose: () -> Unit) {
                 HorizontalDivider(color = pal.hairline, thickness = 0.7.dp)
                 Spacer(Modifier.height(14.dp))
 
+                val mismatchLines = remember(item.detail) {
+                    item.detail.lineSequence()
+                        .map { it.trim() }
+                        .filter { it.startsWith("[MISMATCH]") }
+                        .toList()
+                }
                 Column(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 ) {
+                    if (mismatchLines.isNotEmpty()) {
+                        DetailHeading(s.headingMismatches)
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(statusBg(item.status, pal), RoundedCornerShape(11.dp))
+                                .border(0.7.dp, statusFg(item.status, pal).copy(alpha = 0.35f), RoundedCornerShape(11.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            mismatchLines.forEach { mLine ->
+                                Text(
+                                    mLine,
+                                    color = statusFg(item.status, pal),
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 16.5.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                    }
                     DetailHeading(s.headingMethod)
                     Text(locMethod, color = pal.inkBody, fontSize = 13.5.sp, lineHeight = 20.5.sp)
 

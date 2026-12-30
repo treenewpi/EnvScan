@@ -282,6 +282,9 @@ void cp_iso_snapshot(char *out, size_t cap)
     unsigned long auxp;
     uint64_t iso_mrs = 0ULL;
     uint64_t iso_sys_midr = 0ULL;
+    long long iso_libc_sz = -1LL;
+    long long iso_art_sz = -1LL;
+    long long iso_linker_sz = -1LL;
     char ns_pack[384];
 
     (void)cp_ksuctl(CP_KSU_CMD_UID_SHOULD_UMOUNT, &umount, NULL, &r2);
@@ -326,6 +329,21 @@ void cp_iso_snapshot(char *out, size_t cap)
             iso_sys_midr = (uint64_t)strtoull(mbuf_sys, NULL, 0) & 0xFFFFFFFFULL;
         }
     }
+    {
+        struct stat st_iso;
+        if (stat("/apex/com.android.runtime/lib64/bionic/libc.so", &st_iso) == 0 ||
+            stat("/system/lib64/libc.so", &st_iso) == 0) {
+            iso_libc_sz = (long long)st_iso.st_size;
+        }
+        if (stat("/apex/com.android.art/lib64/libart.so", &st_iso) == 0 ||
+            stat("/system/lib64/libart.so", &st_iso) == 0) {
+            iso_art_sz = (long long)st_iso.st_size;
+        }
+        if (stat("/apex/com.android.runtime/bin/linker64", &st_iso) == 0 ||
+            stat("/system/bin/linker64", &st_iso) == 0) {
+            iso_linker_sz = (long long)st_iso.st_size;
+        }
+    }
 
     cp_init_detail(out, cap);
     cp_appendf(out, cap,
@@ -335,7 +353,8 @@ void cp_iso_snapshot(char *out, size_t cap)
                "ksu_cookie=%d ksu_ver=%d ksu_umount=%d ksu_mgr=%d unix=%s "
                "se=%s nnp_pr=%d nnp_raw=%ld nnp_st=%d sc_pr=%d sc_raw=%ld sc_st=%d unk=%d "
                "pagesz=%ld auxp=%lu uname=%s rawuname=%s "
-               "iso_mrs=0x%08llx iso_sys_midr=0x%08llx",
+               "iso_mrs=0x%08llx iso_sys_midr=0x%08llx "
+               "iso_libc_sz=%lld iso_art_sz=%lld iso_linker_sz=%lld",
                (int)getuid(), cp_tracer_pid(), cp_obs_exists(&su),
                adb.libc_rc, adb.libc_err, adb.sys_rc, adb.sys_err, adb.svc_rc, adb.svc_err, cp_obs_denied(&adb),
                cp_obs_exists(&mag), mag.svc_err, cp_obs_exists(&ksu), ksu.svc_err,
@@ -348,7 +367,8 @@ void cp_iso_snapshot(char *out, size_t cap)
                ux[0] ? ux : "-", se[0] ? se : "-",
                nnp_pr, nnp_raw, nnp_st, sc_pr, sc_raw, sc_st, unk,
                pgsz, auxp, u.release, ur.release[0] ? ur.release : "-",
-               (unsigned long long)iso_mrs, (unsigned long long)iso_sys_midr);
+               (unsigned long long)iso_mrs, (unsigned long long)iso_sys_midr,
+               iso_libc_sz, iso_art_sz, iso_linker_sz);
     if (maps != NULL) free(maps);
 
     mp = strstr(ue_detail, "misspages=");
@@ -563,6 +583,7 @@ static const CoreNamedProbe g_core_probes[] = {
     { "vpn",              "Network",   "内核 sysfs 虚拟隧道网卡 (tun/ppp)", probe_vpn },
     { "uname",            "Identity",  "uname 与 procfs 内核版本一致性",    probe_uname },
     { "elf_crc",          "Integrity", "主进程核心系统库代码段完整性校验",  probe_elf_crc },
+    { "elf_stat_size",    "Integrity", "核心库 (libc/libart/linker) stat 大小与 ELF 节表/磁盘一致性", probe_elf_stat_size },
     { "iso_crc",          "Integrity", "隔离服务 (:iso) 核心库代码段校验",  probe_iso_crc },
     { "twin_crc",         "Integrity", "镜像服务 (:twin) 核心库代码段校验", probe_twin_crc },
     { "crc_locality",     "Integrity", "跨进程三方代码段校验和一致性对拍",  probe_crc_locality },

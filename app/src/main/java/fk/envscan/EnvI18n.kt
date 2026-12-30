@@ -77,6 +77,7 @@ data class UiStrings(
     val collapseBtn: String,
     val expandBtn: String,
     val closeDesc: String,
+    val headingMismatches: String,
     val headingMethod: String,
     val headingReason: String,
     val headingRawEvidence: String,
@@ -143,6 +144,7 @@ private val ZhStrings = UiStrings(
     collapseBtn = "折叠",
     expandBtn = "展开",
     closeDesc = "关闭",
+    headingMismatches = "不一致项明细",
     headingMethod = "检测原理",
     headingReason = "判定结论",
     headingRawEvidence = "底层取证输出",
@@ -209,6 +211,7 @@ private val EnStrings = UiStrings(
     collapseBtn = "Collapse",
     expandBtn = "Expand",
     closeDesc = "Close",
+    headingMismatches = "Detected inconsistencies",
     headingMethod = "How it is checked",
     headingReason = "Verdict rationale",
     headingRawEvidence = "Raw telemetry evidence",
@@ -263,7 +266,7 @@ object EnvI18n {
         if (lang == AppLang.ZH) (zhGroupLabels[group] ?: group) else (enGroupLabels[group] ?: group)
 
     fun verdictText(report: ScanReport, lang: AppLang): String {
-        val hooked = report.items.any { it.id.startsWith("integ.libc") && it.status == Status.FAIL } ||
+        val hooked = report.items.any { (it.id.startsWith("integ.libc") || it.id == "elf_stat_size") && it.status == Status.FAIL } ||
             report.items.any {
                 (it.id.contains("maps") || it.id.contains("inline_hook") || it.id.contains("crc")) &&
                     it.status == Status.FAIL &&
@@ -354,6 +357,7 @@ object EnvI18n {
         "vpn" to "Kernel sysfs virtual tunnel interfaces (tun/ppp)",
         "uname" to "uname syscall vs procfs kernel version parity",
         "elf_crc" to "Main-process system ELF .text segment CRC",
+        "elf_stat_size" to "Core ELF (libc/libart/linker) stat size vs Shdr & disk EOF",
         "iso_crc" to "Isolated service (:iso) system ELF .text CRC",
         "twin_crc" to "Twin service (:twin) system ELF .text CRC",
         "crc_locality" to "3-process executable CRC locality cross-check",
@@ -553,6 +557,7 @@ object EnvI18n {
         "vpn" to "Inspects /sys/class/net and routing tables for active tun/ppp/wg virtual tunnel interfaces.",
         "uname" to "Compares libc uname(), raw SYS_uname syscall, and /proc/version kernel release strings.",
         "elf_crc" to "Computes CRC checksums over executable PT_LOAD segments of libc, libart, and linker64 in memory vs disk ELF files.",
+        "elf_stat_size" to "Cross-verifies libc.so, libart.so, and linker64 across multi-channel stat (libc/newfstatat/fstat/statx/map_files), :iso isolated UID stat, lseek(SEEK_END), true pread64 disk EOF, and ELF Section/Program Header bounds (e_shoff..shdr_end) to catch UID-targeted kernel stat truncation (SEGV_ACCERR) and display every mismatch.",
         "iso_crc" to "Runs executable ELF .text CRC verification inside the :iso isolated service process.",
         "twin_crc" to "Runs executable ELF .text CRC verification inside the :twin secondary process.",
         "crc_locality" to "Cross-compares libc/libart/linker64 .text CRCs across main, :iso, and :twin processes to catch target-specific inline hooks.",

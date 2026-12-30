@@ -1,22 +1,22 @@
 # EnvScan
 
-Android device integrity & anti-fraud environment inspection app (**191 atomic checks**, single pure-C11 native module `libenvscan.so`, 100% offline with zero network permissions).
+Android device integrity & anti-fraud environment inspection app (**192 atomic checks**, single pure-C11 native module `libenvscan.so`, 100% offline with zero network permissions).
 
-- **Multi-language (`Follow System` by default)**: English (`en`) & Simplified Chinese (`zh-CN`), with instant live switching across all 191 check titles, detection methods, verdict rationales, and exported reports.
+- **Multi-language (`Follow System` by default)**: English (`en`) & Simplified Chinese (`zh-CN`), with instant live switching across all 192 check titles, detection methods, verdict rationales, and exported reports.
 - **Warm Paper Light & Warm Charcoal Dark Mode (`Follow System` by default)**: Editorial serif + sans typography with warm stone-paper light (`#F6F4EE` / `#FCFBF7`) and warm charcoal dark (`#1E1D1B` / `#262624`) themes.
 
 | Warm Paper (Light · 中文) | Warm Charcoal (Dark · English) |
 | --- | --- |
 | ![light overview](docs/screenshot.png) | ![dark english overview](docs/screenshot-dark.png) |
 
-## Architecture: 191 Checks · Pure C11 · Single `libenvscan.so` · 1 Check per `.c` File
+## Architecture: 192 Checks · Pure C11 · Single `libenvscan.so` · 1 Check per `.c` File
 
-All native probes compile into **one unified shared library `libenvscan.so`** (`-std=c11`, zero `.cpp` files, zero `c++_static` STL dependency, 16 KB page-size aligned). Every native probe under `app/src/main/cpp/checks/` strictly follows **1 check = 1 C function = 1 `.c` file** (**156** atomic `.c` files):
+All native probes compile into **one unified shared library `libenvscan.so`** (`-std=c11`, zero `.cpp` files, zero `c++_static` STL dependency, 16 KB page-size aligned). Every native probe under `app/src/main/cpp/checks/` strictly follows **1 check = 1 C function = 1 `.c` file** (**157** atomic `.c` files):
 
-1. **Core Pure-C11 Probe Suite (`checks/core_01..06/*.c`, 82 single-file `.c` probes)** — synthesized from Hunter, Momo, and Mean Minotaur (Native Test):
+1. **Core Pure-C11 Probe Suite (`checks/core_01..06/*.c`, 83 single-file `.c` probes)** — synthesized from Hunter, Momo, and Mean Minotaur (Native Test):
    - `core_01_root_and_mount/` (16): `su`, Magisk files/modules/sockets, KernelSU/APatch, Shamiko syscall latency side-channel, Magic Mount borrowed `st_dev`, mount namespace drift, KSU `prctl` side-channel, hide modules;
    - `core_02_hook_and_inject/` (14): Zygisk, Xposed/LSPlant, Riru, LSPosed, Frida, inline hook trampolines, linker `solist` unlinking, `system_server` hooks, TrickyStore;
-   - `core_03_memory_and_crc/` (14): main / `:iso` / `:twin` ELF `.text` CRC & 3-process locality cross-check, `maps` vs `map_files` diff, non-whitelisted executable VMAs, embedded `\x7fELF` headers, `mmap` visibility;
+   - `core_03_memory_and_crc/` (15): **`probe_elf_stat_size.c` (`elf_stat_size`)** (cross-verifies `libc.so`, `libart.so`, and `linker64` across multi-channel `stat`/`statx`/`map_files`, `:iso` UID `stat`, `lseek(SEEK_END)`, `pread64` disk EOF, and ELF `e_shoff..shdr_end` bounds to catch UID-targeted kernel `stat` truncation causing `SEGV_ACCERR` and display every mismatch), main / `:iso` / `:twin` ELF `.text` CRC & 3-process locality cross-check, `maps` vs `map_files` diff, non-whitelisted executable VMAs, embedded `\x7fELF` headers, `mmap` visibility;
    - `core_04_hide_and_isolation/` (13): `TracerPid` parity, ARM64 hardware breakpoint registers, PID namespace `NSpid`, `Seccomp`, SELinux `:iso` domain & policy oracle, hidden UIDs, 15-dimension main-vs-`:iso` environment diff;
    - `core_05_identity_and_boot/` (17): VBMeta, Verified Boot, `test-keys`, kernel runtime & VMA invariants, `resetprop` vs disk `build.prop`, Bionic `prop_area` trie holes & serials, 3-way boot clock parity;
    - `core_06_emulator_and_net/` (8):
@@ -37,10 +37,10 @@ Requires JDK 17+, Android SDK (`compileSdk 35`), and NDK 27+.
 ./gradlew :app:assembleRelease   # signed release build (keystore/envscan-release.jks)
 ```
 
-Prebuilt signed release APK: `dist/envscan-1.1.0.apk` (`fk.envscan`, `versionName 1.1.0`, `arm64-v8a`).
+Prebuilt signed release APK: `dist/envscan-1.2.0.apk` (`fk.envscan`, `versionName 1.2.0`, `arm64-v8a`).
 
 ```bash
-adb install -r dist/envscan-1.1.0.apk
+adb install -r dist/envscan-1.2.0.apk
 ```
 
 ## CLI Automation & Report Export

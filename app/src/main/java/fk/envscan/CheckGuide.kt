@@ -31,6 +31,7 @@ object CheckGuide {
         "testkeys" to "读取 ro.build.tags 与 ro.build.type，识别 test-keys / userdebug。",
         "debuggable" to "读取 ro.debuggable、ro.secure 与 init.svc.adbd。",
         "elf_crc" to "对 libc/libart/linker64 的可执行段做内存与文件字节和对比，检测 inline hook。",
+        "elf_stat_size" to "对 libc.so / libart.so / linker64 交叉核验多通道 stat(stat/newfstatat/fstat/statx/map_files)、:iso 隔离进程 stat、lseek(SEEK_END)、pread64 真实磁盘尾及 ELF 节表(e_shoff..shdr_end)/段表边界，识破内核按 UID 伪造 stat 偏小导致的 SEGV_ACCERR 并逐项展示不一致明细。",
         "unknown_exec" to "遍历可执行映射，找不在 system/apex/data-app 白名单内的项。",
         "sandbox_stat" to "把 app 沙箱目录的 stat 设备号与 mountinfo 对比，检测 stat/mount 伪装。",
         "resetprop" to "交叉核对 ro.build.*、ro.system.*、vbmeta、serial 与属性区一致性。",
